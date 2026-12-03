@@ -15,22 +15,19 @@ on:
         description: "HTTPS website URL"
         required: true
         type: string
-        default: "https://example.com"
 
       app_name:
         description: "Android app display name"
         required: true
         type: string
-        default: "My Hynat App"
 
       package_name:
         description: "Android package name"
         required: true
         type: string
-        default: "com.example.hynatapp"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -46,6 +43,7 @@ jobs:
           WEBSITE_URL: ${{ inputs.website_url }}
           APP_NAME: ${{ inputs.app_name }}
           PACKAGE_NAME: ${{ inputs.package_name }}
+          BUILD_ID: ${{ inputs.build_id }}
         run: |
           python3 - <<'PY'
           import os, re
@@ -54,6 +52,7 @@ jobs:
           url = os.environ["WEBSITE_URL"].strip()
           name = os.environ["APP_NAME"].strip()
           package = os.environ["PACKAGE_NAME"].strip()
+          build_id = os.environ["BUILD_ID"].strip()
 
           parsed = urlparse(url)
 
@@ -66,6 +65,9 @@ jobs:
           parts = package.split(".")
           if len(parts) < 2 or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", p) for p in parts):
               raise SystemExit("Invalid package name")
+
+          if not re.fullmatch(r"[a-f0-9]{32}", build_id):
+              raise SystemExit("Invalid build ID")
 
           print("Inputs validated")
           PY
@@ -131,10 +133,23 @@ jobs:
             -PAPP_ID="$PACKAGE_NAME" \
             assembleDebug
 
-      - name: Upload debug APK
+      - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Hynat-${{ inputs.build_id }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_ID: ${{ inputs.build_id }}
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          TAG="hynat-$BUILD_ID"
+
+          gh release create "$TAG" "$APK#Hynat APK" \
+            --title "Hynat Build $BUILD_ID" \
+            --notes "Automatically generated Hynat debug APK." \
+            --target "$GITHUB_SHA"
