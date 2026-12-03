@@ -1,0 +1,289 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create App — Hynat</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #080d19;
+    color: white;
+    min-height: 100vh;
+}
+
+nav {
+    height: 70px;
+    padding: 0 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #202b40;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+    color: #65a5ff;
+}
+
+nav a {
+    color: #b9c5d8;
+    text-decoration: none;
+    margin-left: 20px;
+}
+
+.container {
+    max-width: 650px;
+    margin: 65px auto;
+    padding: 20px;
+}
+
+h1 {
+    font-size: 38px;
+    text-align: center;
+    margin-bottom: 12px;
+}
+
+.subtitle {
+    color: #9caac0;
+    text-align: center;
+    line-height: 1.6;
+    margin-bottom: 35px;
+}
+
+.card {
+    background: #111a2b;
+    border: 1px solid #263650;
+    padding: 28px;
+    border-radius: 16px;
+}
+
+label {
+    display: block;
+    margin: 20px 0 9px;
+    color: #c8d5e9;
+    font-size: 14px;
+}
+
+input {
+    width: 100%;
+    padding: 15px;
+    background: #080f1e;
+    border: 1px solid #34445f;
+    border-radius: 9px;
+    color: white;
+    outline: none;
+    font-size: 15px;
+}
+
+input:focus {
+    border-color: #579aff;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 9px;
+    background: #438cff;
+    color: white;
+    font-weight: bold;
+    font-size: 16px;
+    margin-top: 25px;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.note {
+    color: #8798b2;
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 18px;
+}
+
+#status {
+    display: none;
+    margin-top: 22px;
+    padding: 15px;
+    border-radius: 9px;
+    background: #0b2940;
+    color: #a8d3ff;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+#download {
+    display: none;
+    text-align: center;
+    margin-top: 20px;
+    padding: 15px;
+    background: #153b2c;
+    color: #9affc5;
+    text-decoration: none;
+    border-radius: 9px;
+}
+
+@media(max-width:600px) {
+    .container {
+        margin: 35px auto;
+    }
+
+    h1 {
+        font-size: 30px;
+    }
+
+    nav {
+        padding: 0 5%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+    <div class="logo">HYNAT</div>
+    <div>
+        <a href="index.html">Home</a>
+        <a href="documentation.html">Docs</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <h1>Create Your Android App</h1>
+
+    <p class="subtitle">
+        Convert your website into an Android application
+        using Hynat.
+    </p>
+
+    <div class="card">
+
+        <form id="createForm">
+
+            <label>App Name</label>
+            <input
+                type="text"
+                id="appName"
+                placeholder="My Application"
+                required
+                maxlength="40"
+            >
+
+            <label>Package Name</label>
+            <input
+                type="text"
+                id="packageName"
+                placeholder="com.example.myapp"
+                value="com.example.myapp"
+                required
+            >
+
+            <label>Website URL</label>
+            <input
+                type="url"
+                id="website"
+                placeholder="https://example.com"
+                required
+            >
+
+            <label>Version Name</label>
+            <input
+                type="text"
+                id="version"
+                value="1.0"
+                required
+            >
+
+            <button type="submit" id="buildBtn">
+                Create Android APK
+            </button>
+
+        </form>
+
+        <div id="status"></div>
+
+        <a id="download" href="#" download>
+            Download APK
+        </a>
+
+        <p class="note">
+            Hynat currently builds a debug APK.
+            Your website must use HTTPS.
+            Keep your package name unique.
+        </p>
+
+    </div>
+</div>
+
+<script>
+const form = document.getElementById("createForm");
+const button = document.getElementById("buildBtn");
+const statusBox = document.getElementById("status");
+const download = document.getElementById("download");
+
+form.addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const appName = document.getElementById("appName").value.trim();
+    const packageName = document.getElementById("packageName").value.trim();
+    const website = document.getElementById("website").value.trim();
+    const version = document.getElementById("version").value.trim();
+
+    if (!/^https:\/\/.+/i.test(website)) {
+        alert("Please enter a valid HTTPS website URL.");
+        return;
+    }
+
+    if (!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(packageName)) {
+        alert("Invalid package name. Example: com.example.myapp");
+        return;
+    }
+
+    const config = {
+        app_name: appName,
+        package_name: packageName,
+        website_url: website,
+        version_name: version
+    };
+
+    statusBox.style.display = "block";
+    download.style.display = "none";
+
+    button.disabled = true;
+    button.textContent = "Starting Build...";
+
+    statusBox.textContent =
+        "Build request prepared. Connect this form to the Hynat GitHub Actions build service to generate your APK.";
+
+    /*
+      NEXT STEP:
+      Send config to a secure backend.
+      Backend should trigger GitHub Actions workflow_dispatch.
+      Then retrieve the generated APK artifact.
+    */
+
+    console.log("Hynat build configuration:", config);
+
+    button.disabled = false;
+    button.textContent = "Create Android APK";
+});
+</script>
+
+</body>
+  </html>
+  
