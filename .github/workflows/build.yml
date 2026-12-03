@@ -61,7 +61,6 @@ jobs:
               raise SystemExit("Invalid package name")
 
           print("Inputs validated")
-
           PY
 
       - name: Set up Java
@@ -73,17 +72,10 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          cmdline-tools-version: "12266719"
-
-      - name: Accept Android Licenses
-        run: |
-          yes | sdkmanager --licenses || true
-
-      - name: Install Android SDK Packages
-        run: |
-          sdkmanager "platform-tools"
-          sdkmanager "platforms;android-35"
-          sdkmanager "build-tools;35.0.0"
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -108,6 +100,7 @@ jobs:
           with open(path, "w", encoding="utf-8") as f:
               json.dump(config, f)
 
+          print("Configuration generated")
           PY
 
           cp sdk/hynat.js android/app/src/main/assets/hynat.js
@@ -131,3 +124,4 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+          
