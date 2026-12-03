@@ -34,7 +34,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Validate build inputs
+      - name: Validate inputs
         env:
           WEBSITE_URL: ${{ inputs.website_url }}
           APP_NAME: ${{ inputs.app_name }}
@@ -50,10 +50,10 @@ jobs:
 
           parsed = urlparse(url)
 
-          if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+          if parsed.scheme != "https" or not parsed.hostname:
               raise SystemExit("Invalid HTTPS URL")
 
-          if not 1 <= len(name) <= 40 or any(ord(c) < 32 for c in name):
+          if not 1 <= len(name) <= 40:
               raise SystemExit("Invalid app name")
 
           parts = package.split(".")
@@ -69,13 +69,24 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+      - name: Configure Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME"
+          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
+
+          mkdir -p "$ANDROID_HOME/licenses"
+
+          echo "8933bad161af4178b1185d1a37fbf41ea5269c55" > "$ANDROID_HOME/licenses/android-sdk-license"
+          echo "84831b9409646a918e30573bab4c9c91346d8abd" >> "$ANDROID_HOME/licenses/android-sdk-license"
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager --sdk_root="$ANDROID_HOME" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -95,12 +106,8 @@ jobs:
               "website_url": os.environ["WEBSITE_URL"].strip()
           }
 
-          path = "android/app/src/main/assets/config.json"
-
-          with open(path, "w", encoding="utf-8") as f:
+          with open("android/app/src/main/assets/config.json", "w") as f:
               json.dump(config, f)
-
-          print("Configuration generated")
           PY
 
           cp sdk/hynat.js android/app/src/main/assets/hynat.js
