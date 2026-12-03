@@ -1,0 +1,107 @@
+name: Build Hynat Debug APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      website_url:
+        description: "HTTPS website URL"
+        required: true
+        type: string
+        default: "https://example.com"
+      app_name:
+        description: "Android app display name"
+        required: true
+        type: string
+        default: "My Hynat App"
+      package_name:
+        description: "Android package name / application ID"
+        required: true
+        type: string
+        default: "com.example.hynatapp"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Validate build inputs
+        env:
+          WEBSITE_URL: ${{ inputs.website_url }}
+          APP_NAME: ${{ inputs.app_name }}
+          PACKAGE_NAME: ${{ inputs.package_name }}
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          from urllib.parse import urlparse
+
+          url = os.environ["WEBSITE_URL"].strip()
+          name = os.environ["APP_NAME"].strip()
+          package = os.environ["PACKAGE_NAME"].strip()
+
+          parsed = urlparse(url)
+          if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+              raise SystemExit("Invalid URL. Enter a valid HTTPS URL.")
+
+          if len(name) < 1 or len(name) > 40 or any(ord(c) < 32 for c in name):
+              raise SystemExit("App name must be 1–40 characters and contain no control characters.")
+
+          parts = package.split(".")
+          if len(parts) < 2 or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", p) for p in parts):
+              raise SystemExit("Invalid package name. Example: com.company.myapp")
+
+          print("Inputs validated.")
+          PY
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Generate app configuration
+        env:
+          WEBSITE_URL: ${{ inputs.website_url }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          config = {"website_url": os.environ["WEBSITE_URL"].strip()}
+          path = "android/app/src/main/assets/config.json"
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(config, f)
+          PY
+          mkdir -p android/app/src/main/assets
+          cp sdk/hynat.js android/app/src/main/assets/hynat.js
+
+      - name: Build debug APK
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          PACKAGE_NAME: ${{ inputs.package_name }}
+        run: |
+          cd android
+          gradle --no-daemon --stacktrace \
+            -PAPP_NAME="$APP_NAME" \
+            -PAPP_ID="$PACKAGE_NAME" \
+            assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hynat-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,30 @@
+plugins {
+    id "com.android.application"
+}
+
+def appId = providers.gradleProperty("APP_ID").getOrElse("dev.hynat.generated")
+def appName = providers.gradleProperty("APP_NAME").getOrElse("Hynat App")
+
+android {
+    namespace "dev.hynat.app"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId appId
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0"
+
+        resValue "string", "app_name", appName
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.12.1"
+}
