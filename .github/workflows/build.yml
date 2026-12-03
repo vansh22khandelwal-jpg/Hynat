@@ -1,9 +1,16 @@
 
 name: Build Hynat Debug APK
 
+run-name: Hynat Build ${{ inputs.build_id || github.run_id }}
+
 on:
   workflow_dispatch:
     inputs:
+      build_id:
+        description: "Unique build ID"
+        required: true
+        type: string
+
       website_url:
         description: "HTTPS website URL"
         required: true
@@ -17,7 +24,7 @@ on:
         default: "My Hynat App"
 
       package_name:
-        description: "Android package name / application ID"
+        description: "Android package name"
         required: true
         type: string
         default: "com.example.hynatapp"
@@ -127,8 +134,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: Hynat-debug-apk
+          name: Hynat-${{ inputs.build_id }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-          
