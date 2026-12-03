@@ -1,3 +1,4 @@
+
 name: Build Hynat Debug APK
 
 on:
@@ -8,11 +9,13 @@ on:
         required: true
         type: string
         default: "https://example.com"
+
       app_name:
         description: "Android app display name"
         required: true
         type: string
         default: "My Hynat App"
+
       package_name:
         description: "Android package name / application ID"
         required: true
@@ -38,7 +41,7 @@ jobs:
           PACKAGE_NAME: ${{ inputs.package_name }}
         run: |
           python3 - <<'PY'
-          import os, re, sys
+          import os, re
           from urllib.parse import urlparse
 
           url = os.environ["WEBSITE_URL"].strip()
@@ -46,17 +49,19 @@ jobs:
           package = os.environ["PACKAGE_NAME"].strip()
 
           parsed = urlparse(url)
-          if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-              raise SystemExit("Invalid URL. Enter a valid HTTPS URL.")
 
-          if len(name) < 1 or len(name) > 40 or any(ord(c) < 32 for c in name):
-              raise SystemExit("App name must be 1–40 characters and contain no control characters.")
+          if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+              raise SystemExit("Invalid HTTPS URL")
+
+          if not 1 <= len(name) <= 40 or any(ord(c) < 32 for c in name):
+              raise SystemExit("Invalid app name")
 
           parts = package.split(".")
           if len(parts) < 2 or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", p) for p in parts):
-              raise SystemExit("Invalid package name. Example: com.company.myapp")
+              raise SystemExit("Invalid package name")
 
-          print("Inputs validated.")
+          print("Inputs validated")
+
           PY
 
       - name: Set up Java
@@ -65,25 +70,20 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - - name: Set up Java
-  uses: actions/setup-java@v4
-  with:
-    distribution: temurin
-    java-version: 17
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: "12266719"
 
-- name: Set up Android SDK
-  uses: android-actions/setup-android@v3
-  with:
-    cmdline-tools-version: 12266719
+      - name: Accept Android Licenses
+        run: |
+          yes | sdkmanager --licenses || true
 
-- name: Accept Android Licenses
-  run: yes | sdkmanager --licenses
-
-- name: Install Android SDK Packages
-  run: |
-    sdkmanager "platform-tools"
-    sdkmanager "platforms;android-35"
-    sdkmanager "build-tools;35.0.0"
+      - name: Install Android SDK Packages
+        run: |
+          sdkmanager "platform-tools"
+          sdkmanager "platforms;android-35"
+          sdkmanager "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -94,14 +94,22 @@ jobs:
         env:
           WEBSITE_URL: ${{ inputs.website_url }}
         run: |
+          mkdir -p android/app/src/main/assets
+
           python3 - <<'PY'
           import json, os
-          config = {"website_url": os.environ["WEBSITE_URL"].strip()}
+
+          config = {
+              "website_url": os.environ["WEBSITE_URL"].strip()
+          }
+
           path = "android/app/src/main/assets/config.json"
+
           with open(path, "w", encoding="utf-8") as f:
               json.dump(config, f)
+
           PY
-          mkdir -p android/app/src/main/assets
+
           cp sdk/hynat.js android/app/src/main/assets/hynat.js
 
       - name: Build debug APK
@@ -110,6 +118,7 @@ jobs:
           PACKAGE_NAME: ${{ inputs.package_name }}
         run: |
           cd android
+
           gradle --no-daemon --stacktrace \
             -PAPP_NAME="$APP_NAME" \
             -PAPP_ID="$PACKAGE_NAME" \
